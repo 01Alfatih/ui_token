@@ -1,0 +1,13 @@
+{
+  "name": "limit-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cek sisa limit API key Ollama Cloud (5 jam + mingguan)",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

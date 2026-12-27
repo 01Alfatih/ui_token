@@ -14,20 +14,29 @@ Cukup tempel beberapa key sekaligus (satu per baris, maksimal 10).
 
 | Kebutuhan | Keterangan |
 |---|---|
-| Python 3.8 atau lebih baru | Cukup Python biasa, **tidak perlu `pip install` apa pun** |
+| Python 3.8 atau lebih baru | Untuk menjalankan server. Tidak perlu `pip install` apa pun |
+| Node.js 18 atau lebih baru | Hanya untuk **membangun** tampilan dari kode TypeScript, sekali saja di awal |
 | Koneksi internet | Data diambil langsung dari `ollama.com` |
 | API key Ollama Cloud | Buat di <https://ollama.com/settings> → menu **API keys** |
 
-Tidak ada Node.js, tidak ada Docker, tidak ada database.
+Tidak ada Docker dan tidak ada database.
 
 ---
 
 ## 2. Menjalankan di Windows
 
-Buka **PowerShell** (atau Command Prompt) di folder ini:
+Buka **PowerShell** (atau Command Prompt) di folder ini.
+
+**Langkah 1 — sekali saja, bangun tampilan dari TypeScript:**
 
 ```powershell
-cd C:\folder-web\limit-monitor
+npm install
+npm run build
+```
+
+**Langkah 2 — jalankan web:**
+
+```powershell
 py server.py
 ```
 
@@ -59,6 +68,9 @@ Buka terminal di folder ini. Sesuaikan alamat foldernya dengan tempat Anda menyi
 ```bash
 cd /mnt/c/folder-web/limit-monitor    # WSL
 # cd ~/folder-web/limit-monitor       # Linux / macOS biasa
+
+npm install     # sekali saja, untuk membangun tampilan
+npm run build   # sekali saja (ulangi setiap kali src/app.ts diubah)
 
 python3 server.py
 ```
@@ -138,6 +150,7 @@ Buka `http://127.0.0.1:9000`.
 | `Gagal menghubungi ollama.com` | Tidak ada internet, atau koneksi lewat proxy/VPN yang memblokir. Coba buka <https://ollama.com> di browser. |
 | `'python' is not recognized` (Windows) | Python belum terpasang atau belum masuk PATH. Pasang dari <https://python.org> lalu buka ulang terminal. |
 | Halaman kosong saat dibuka | Pastikan alamatnya `http://127.0.0.1:8787`, bukan `https://` dan bukan file `index.html` yang dibuka langsung. |
+| Muncul tulisan **"Halaman belum dibangun"** | `dist/app.js` belum dibuat. Jalankan `npm install` lalu `npm run build` di folder ini (butuh Node.js), kemudian muat ulang halaman. |
 | Angka 7 hari kosong | Akun gratis/legacy hanya mengirim jumlah request, tanpa rincian token atau biaya. Yang tampil itulah yang tersedia. |
 
 ---
@@ -147,17 +160,25 @@ Buka `http://127.0.0.1:9000`.
 ```
 limit-monitor/
 ├── server.py        # server lokal + proxy ke API Ollama (Python stdlib, tanpa dependensi)
-├── index.html       # struktur halaman (HTML + JavaScript)
+├── index.html       # struktur halaman
 ├── css/
-│   └── style.css    # seluruh tampilan ada di sini
+│   └── style.css    # seluruh styling
+├── src/
+│   └── app.ts       # seluruh logika halaman (TypeScript)
+├── dist/
+│   └── app.js       # hasil build dari src/app.ts — dibuat `npm run build`, tidak ikut repo
+├── tsconfig.json    # pengaturan compiler TypeScript
+├── package.json     # perintah build (npm run build)
 ├── preview.png      # tangkapan layar untuk README
-└── README.md        # dokumen ini
+├── README.md        # dokumen ini
+└── .gitignore       # mengecualikan node_modules/ dan dist/
 ```
 
 Endpoint internal yang dipakai halaman:
 
 - `GET /` → menampilkan halaman.
 - `GET /css/style.css` → berkas tampilan.
+- `GET /app.js` → hasil build TypeScript (`dist/app.js`) yang dijalankan browser.
 - `POST /api/check` dengan body `{"keys": ["key1", "key2"]}` → membalas daftar hasil per key.
 
 Server memanggil dua endpoint resmi Ollama untuk setiap key:
@@ -178,7 +199,48 @@ Perintah ini memeriksa validasi format key, penyamaran key, dan pengolahan data 
 
 ---
 
-## 10. Batasan
+## 10. Mengubah kode halaman (TypeScript)
+
+Seluruh logika halaman ada di **`src/app.ts`** dan ditulis dengan TypeScript (mode `strict`).
+Tidak ada berkas JavaScript yang disimpan di repo ini.
+
+### Kenapa harus ada proses build
+
+Browser hanya mengerti JavaScript, bukan TypeScript. Jadi `src/app.ts` harus diterjemahkan
+(di-*compile*) menjadi JavaScript sebelum bisa dijalankan browser. Hasilnya ada di `dist/app.js`,
+dan folder `dist/` **tidak ikut diunggah ke GitHub** (lihat `.gitignore`), karena isinya hanya
+salinan otomatis dari `src/app.ts`.
+
+Karena itu, setelah mengunduh repo ini, jalankan sekali:
+
+```powershell
+npm install       # memasang compiler TypeScript
+npm run build     # menghasilkan dist/app.js
+```
+
+Kalau `dist/app.js` belum ada, halaman akan menampilkan pesan **"Halaman belum dibangun"**.
+
+### Alur kerja setelah itu
+
+| Yang diubah | Yang perlu dilakukan |
+|---|---|
+| `src/app.ts` | `npm run build`, lalu muat ulang browser |
+| `css/style.css` | langsung muat ulang browser (tanpa build) |
+| `index.html` | langsung muat ulang browser (tanpa build) |
+| `server.py` | `Ctrl + C` di terminal, lalu `py server.py` lagi |
+
+Supaya tidak perlu mengetik `npm run build` terus-menerus:
+
+```powershell
+npm run watch     # build otomatis setiap src/app.ts disimpan
+```
+
+> Berkas `.ts` di folder `src/` **tidak** disajikan oleh server, jadi kode sumber TypeScript
+> tidak ikut terkirim ke browser — yang dikirim hanya `dist/app.js` yang sudah jadi.
+
+---
+
+## 11. Batasan
 
 - Khusus **Ollama Cloud**. Penyedia lain punya endpoint kuota yang berbeda dan tidak dibaca oleh aplikasi ini.
 - Hanya menampilkan angka yang memang disediakan API; tidak menghitung atau menaksir biaya sendiri.

@@ -31,9 +31,11 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/css/style.css": ("css/style.css", "text/css; charset=utf-8"),
+    # Hasil build TypeScript: dibuat lokal oleh `npm run build`, tidak masuk repo.
+    "/app.js": ("dist/app.js", "text/javascript; charset=utf-8"),
 }
 CSP = (
-    "default-src 'none'; style-src 'self'; script-src 'unsafe-inline'; "
+    "default-src 'none'; style-src 'self'; script-src 'self'; "
     "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
 )
 
@@ -119,6 +121,15 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         sys.stderr.write(f"[{self.log_date_time_string()}] {self.command} {self.path}\n")
 
+    def send_html(self, status: int, html: str) -> None:
+        body = html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def send_json(self, status: int, payload: dict) -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
@@ -135,6 +146,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "not found"})
             return
         name, ctype = entry
+        if ctype.startswith("text/html") and not (ROOT / "dist/app.js").exists():
+            self.send_html(
+                503,
+                "<!doctype html><meta charset='utf-8'>"
+                "<h1>Halaman belum dibangun</h1>"
+                "<p>Buka terminal di folder ini, lalu jalankan sekali:</p>"
+                "<pre>npm install\nnpm run build</pre>"
+                "<p>Setelah itu muat ulang halaman ini.</p>",
+            )
+            return
         body = (ROOT / name).read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", ctype)
