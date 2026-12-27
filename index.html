@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limit Monitor — Ollama Cloud</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121722; --panel-2:#171d2b; --line:#232c3d;
+    --text:#e8edf7; --muted:#8d9ab0; --accent:#6ee7b7; --accent-2:#60a5fa;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:
+      radial-gradient(1100px 500px at 12% -10%, rgba(96,165,250,.16), transparent 60%),
+      radial-gradient(900px 460px at 95% 0%, rgba(110,231,183,.12), transparent 55%),
+      var(--bg);
+    color:var(--text); font-family:ui-sans-serif,system-ui,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  main{max-width:1080px; margin:0 auto; padding:56px 20px 80px}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:650; letter-spacing:.2px}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 4px rgba(110,231,183,.15), 0 0 18px rgba(110,231,183,.7)}
+  .tag{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-2);
+    border:1px solid rgba(96,165,250,.35); background:rgba(96,165,250,.08); padding:2px 8px; border-radius:999px}
+  h1{font-size:clamp(24px,3.6vw,38px); line-height:1.2; margin:18px 0 8px; letter-spacing:-.02em}
+  h1 span{background:linear-gradient(90deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{color:var(--muted); max-width:62ch; margin:0}
+  .panel{margin-top:28px; background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line); border-radius:var(--radius); padding:18px;
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+  label{display:block; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-bottom:8px}
+  textarea{width:100%; min-height:96px; resize:vertical; padding:12px 14px; border-radius:12px;
+    border:1px solid var(--line); background:#0a0f18; color:var(--text);
+    font:13.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; outline:none; transition:border-color .15s}
+  textarea:focus{border-color:rgba(96,165,250,.6); box-shadow:0 0 0 3px rgba(96,165,250,.12)}
+  .row{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px}
+  button{font:inherit; font-weight:600; border-radius:10px; padding:10px 18px; cursor:pointer; transition:transform .06s, filter .15s, background .15s}
+  button:active{transform:translateY(1px)}
+  #go{border:0; color:#04241a; background:linear-gradient(180deg,#7ff0c1,#3fd39b)}
+  #go:hover{filter:brightness(1.06)}
+  #go[disabled]{opacity:.6; cursor:progress}
+  .hint{font-size:12.5px; color:var(--muted)}
+  .grid{display:grid; gap:18px; margin-top:22px}
+  .card{background:linear-gradient(180deg,var(--panel),#10151f); border:1px solid var(--line);
+    border-radius:var(--radius); padding:20px; animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  .card-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:4px}
+  .card-head h2{font-size:15px; margin:0; font-family:ui-monospace,Consolas,monospace; letter-spacing:.04em}
+  .card-head .meta{font-size:12px; color:var(--muted)}
+  .gauges{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:18px 0 6px}
+  .gauge{display:flex; align-items:center; gap:14px; background:#0c1119; border:1px solid var(--line); border-radius:14px; padding:14px}
+  .gauge svg{flex:0 0 auto}
+  .gauge .val{font-size:26px; font-weight:700; letter-spacing:-.02em}
+  .gauge .lbl{font-size:13px; font-weight:600}
+  .gauge .note{font-size:12px; color:var(--muted)}
+  .ring-bg{stroke:#1d2635}
+  .ring-fg{transition:stroke-dashoffset .7s ease}
+  .strip{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:16px}
+  .stat{background:#0c1119; border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+  .stat .k{font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted)}
+  .stat .v{font-size:18px; font-weight:650; margin-top:2px}
+  h3{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px}
+  .bars{display:flex; align-items:flex-end; gap:8px; height:120px; padding-top:6px}
+  .bar{flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; height:100%}
+  .bar i{display:block; width:100%; border-radius:6px 6px 3px 3px;
+    background:linear-gradient(180deg,rgba(110,231,183,.95),rgba(96,165,250,.55)); min-height:3px}
+  .bar span{font-size:10.5px; color:var(--muted)}
+  table{width:100%; border-collapse:collapse; font-size:13.5px}
+  th{text-align:left; font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line)}
+  td{padding:9px 10px; border-bottom:1px solid rgba(35,44,61,.55); font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  .err{border-color:rgba(248,113,113,.4); background:linear-gradient(180deg,rgba(248,113,113,.09),rgba(248,113,113,.03))}
+  .err p{margin:6px 0 0; color:#fecaca; font-size:14px}
+  .empty{color:var(--muted); font-size:14px; text-align:center; padding:26px 10px; border:1px dashed var(--line); border-radius:var(--radius)}
+  footer{margin-top:34px; color:var(--muted); font-size:12.5px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  @media (max-width:560px){ main{padding:34px 14px 60px} .panel{padding:14px} }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><span class="dot"></span>Limit Monitor <span class="tag">Ollama Cloud</span></div>
+  <h1>Sisa limit API key, <span>tanpa buka situs penyedia.</span></h1>
+  <p class="sub">Tempel satu atau beberapa API key — milik Anda atau teman — lalu lihat sisa kuota jendela 5 jam, kuota mingguan, dan pemakaian 7 hari terakhir.</p>
+
+  <form class="panel" id="form">
+    <label for="keys">API key (satu per baris, maksimal 10)</label>
+    <textarea id="keys" spellcheck="false" autocomplete="off" placeholder="ollama_api_key_anda&#10;ollama_api_key_teman"></textarea>
+    <div class="row">
+      <button id="go" type="submit">Cek limit</button>
+      <span class="hint">Key hanya dikirim ke ollama.com lewat server lokal ini, tidak disimpan di mana pun.</span>
+    </div>
+  </form>
+
+  <section class="grid" id="results"></section>
+
+  <footer>
+    <span>Data langsung dari endpoint resmi ollama.com/api/balance &amp; /api/usage.</span>
+    <span>Server berjalan di komputer Anda sendiri (127.0.0.1).</span>
+  </footer>
+</main>
+
+<script>
+const form = document.getElementById('form');
+const input = document.getElementById('keys');
+const go = document.getElementById('go');
+const results = document.getElementById('results');
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function color(pct) {
+  if (pct < 20) return '#f87171';
+  if (pct < 50) return '#fbbf24';
+  return '#34d399';
+}
+
+function countdown(iso) {
+  if (!iso) return 'waktu reset tidak tersedia';
+  const ms = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(ms)) return 'waktu reset tidak tersedia';
+  if (ms <= 0) return 'sudah reset, menunggu data baru';
+  const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4);
+  const short = h ? `${h} jam ${m} menit` : `${m} menit`;
+  const at = new Date(iso).toLocaleString('id-ID', {timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short'});
+  return `reset dalam ${short} · ${at} WIB`;
+}
+
+function ring(pct, label, note) {
+  const box = el('div', 'gauge');
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  const c = color(p);
+  const r = 26, circ = 2 * Math.PI * r;
+  box.innerHTML =
+    `<svg width="66" height="66" viewBox="0 0 66 66" aria-hidden="true">
+      <circle class="ring-bg" cx="33" cy="33" r="${r}" fill="none" stroke-width="7"/>
+      <circle class="ring-fg" cx="33" cy="33" r="${r}" fill="none" stroke-width="7" stroke="${c}"
+        stroke-linecap="round" transform="rotate(-90 33 33)"
+        stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - p / 100)}"/>
+    </svg>`;
+  const info = el('div');
+  info.append(el('div', 'val', `${p.toFixed(1)}%`), el('div', 'lbl', label), el('div', 'note', note));
+  box.append(info);
+  return box;
+}
+
+function barChart(buckets) {
+  const wrap = el('div', 'bars');
+  const max = Math.max(1, ...buckets.map(b => Number(b.request_count) || 0));
+  for (const b of buckets) {
+    const n = Number(b.request_count) || 0;
+    const col = el('div', 'bar');
+    const bar = el('i');
+    bar.style.height = `${Math.max(3, (n / max) * 100)}%`;
+    bar.title = `${n} request`;
+    const d = b.from ? new Date(b.from) : null;
+    col.append(bar, el('span', d ? `${d.getUTCDate()}/${d.getUTCMonth() + 1}` : ''));
+    wrap.append(col);
+  }
+  return wrap;
+}
+
+function modelTable(groups) {
+  const totals = new Map();
+  for (const g of groups) {
+    const name = String(g.model || 'lainnya').replace(/:[\w.-]+$/, '');
+    totals.set(name, (totals.get(name) || 0) + (Number(g.request_count) || 0));
+  }
+  const rows = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+  const sum = rows.reduce((acc, [, n]) => acc + n, 0) || 1;
+  const table = document.createElement('table');
+  table.innerHTML = '<thead><tr><th>Model</th><th>Request</th><th>Porsi</th></tr></thead>';
+  const body = document.createElement('tbody');
+  for (const [name, n] of rows) {
+    const tr = document.createElement('tr');
+    tr.append(el('td', null, name), el('td', null, n.toLocaleString('id-ID')), el('td', null, `${((n / sum) * 100).toFixed(1)}%`));
+    body.append(tr);
+  }
+  table.append(body);
+  return table;
+}
+
+function card(result) {
+  const box = el('article', 'card');
+  const head = el('div', 'card-head');
+  head.append(el('h2', null, result.key));
+  if (!result.ok) {
+    box.classList.add('err');
+    head.append(el('span', 'meta', 'gagal'));
+    box.append(head, el('p', null, result.error));
+    return box;
+  }
+  head.append(el('span', 'meta', `dicek ${new Date().toLocaleTimeString('id-ID', {timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'})} WIB`));
+  const d = result.data;
+  const gauges = el('div', 'gauges');
+  gauges.append(
+    ring(d.session?.remaining_percent, 'Jendela 5 jam', countdown(d.session?.resets_at)),
+    ring(d.weekly?.remaining_percent, 'Kuota mingguan', countdown(d.weekly?.resets_at)),
+  );
+  const strip = el('div', 'strip');
+  const stats = [
+    ['Total request 7 hari', (d.usage?.totals?.request_count ?? 0).toLocaleString('id-ID')],
+    ['Saldo kredit', `$${Number(d.purchased_usd || 0).toFixed(2)}`],
+  ];
+  strip.replaceChildren(...stats.map(([k, v]) => {
+    const s = el('div', 'stat');
+    s.append(el('div', 'k', k), el('div', 'v', v));
+    return s;
+  }));
+  box.append(head, gauges, strip);
+  const buckets = d.usage?.buckets || [];
+  if (buckets.length) {
+    box.append(el('h3', null, 'Request per hari (7 hari terakhir)'), barChart(buckets));
+  }
+  const groups = d.usage?.totals?.groups || [];
+  if (groups.length) {
+    box.append(el('h3', null, 'Pemakaian per model'), modelTable(groups));
+  }
+  return box;
+}
+
+async function check(keys) {
+  const res = await fetch('/api/check', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({keys}),
+  });
+  const data = await res.json().catch(() => ({error: `HTTP ${res.status}`}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data.results || [];
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const keys = input.value.split(/\r?\n|,/).map(s => s.trim()).filter(Boolean);
+  if (!keys.length) {
+    results.replaceChildren(el('div', 'empty', 'Tempel dulu API key Anda di kotak atas.'));
+    return;
+  }
+  go.disabled = true;
+  go.textContent = 'Mengecek…';
+  results.replaceChildren(el('div', 'empty', 'Menghubungi ollama.com…'));
+  try {
+    const list = await check(keys);
+    results.replaceChildren(...list.map(card));
+  } catch (err) {
+    results.replaceChildren(el('div', 'empty', `Gagal: ${err.message}`));
+  } finally {
+    go.disabled = false;
+    go.textContent = 'Cek limit';
+  }
+});
+
+</script>
+</body>
+</html>
