@@ -146,14 +146,18 @@ Buka `http://127.0.0.1:9000`.
 
 ```
 limit-monitor/
-├── server.py     # server lokal + proxy ke API Ollama (Python stdlib, tanpa dependensi)
-├── index.html    # seluruh tampilan: CSS dan JavaScript ditulis di dalam file ini
-└── README.md     # dokumen ini
+├── server.py        # server lokal + proxy ke API Ollama (Python stdlib, tanpa dependensi)
+├── index.html       # struktur halaman (HTML + JavaScript)
+├── css/
+│   └── style.css    # seluruh tampilan ada di sini
+├── preview.png      # tangkapan layar untuk README
+└── README.md        # dokumen ini
 ```
 
 Endpoint internal yang dipakai halaman:
 
 - `GET /` → menampilkan halaman.
+- `GET /css/style.css` → berkas tampilan.
 - `POST /api/check` dengan body `{"keys": ["key1", "key2"]}` → membalas daftar hasil per key.
 
 Server memanggil dua endpoint resmi Ollama untuk setiap key:

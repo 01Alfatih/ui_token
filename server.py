@@ -26,6 +26,17 @@ MAX_KEYS = 10
 MAX_BODY = 4096
 KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]{8,512}$")
 
+# Hanya berkas di daftar ini yang boleh dilayani: tidak ada path dari URL yang menyentuh disk.
+STATIC = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/css/style.css": ("css/style.css", "text/css; charset=utf-8"),
+}
+CSP = (
+    "default-src 'none'; style-src 'self'; script-src 'unsafe-inline'; "
+    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+)
+
 
 class UpstreamError(Exception):
     def __init__(self, status: int, retry_after: str | None = None):
@@ -119,20 +130,19 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
-        if self.path not in ("/", "/index.html"):
+        entry = STATIC.get(self.path)
+        if entry is None:
             self.send_json(404, {"error": "not found"})
             return
-        body = (ROOT / "index.html").read_bytes()
+        name, ctype = entry
+        body = (ROOT / name).read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-            "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'",
-        )
+        if ctype.startswith("text/html"):
+            self.send_header("Content-Security-Policy", CSP)
         self.end_headers()
         self.wfile.write(body)
 
