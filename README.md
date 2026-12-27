@@ -27,9 +27,12 @@ Tidak ada Node.js, tidak ada Docker, tidak ada database.
 Buka **PowerShell** (atau Command Prompt) di folder ini:
 
 ```powershell
-cd D:\project\ui
+cd C:\folder-web\limit-monitor
 py server.py
 ```
+
+> Ganti `C:\folder-web\limit-monitor` dengan lokasi folder ini di komputer Anda.
+> Cara cepat: buka foldernya di File Explorer, klik kolom alamat di atas, ketik `powershell`, lalu tekan Enter.
 
 Kalau perintah `py` tidak dikenali, pakai:
 
@@ -51,11 +54,11 @@ Untuk menghentikan web, kembali ke jendela PowerShell dan tekan `Ctrl + C`.
 
 ## 3. Menjalankan di WSL / Linux / macOS
 
-Buka terminal di folder ini (contoh kalau folder berada di drive D):
+Buka terminal di folder ini. Sesuaikan alamat foldernya dengan tempat Anda menyimpan folder ini:
 
 ```bash
-cd /mnt/d/project/ui      # WSL
-# cd ~/project/ui         # Linux / macOS biasa
+cd /mnt/c/folder-web/limit-monitor    # WSL
+# cd ~/folder-web/limit-monitor       # Linux / macOS biasa
 
 python3 server.py
 ```
@@ -142,7 +145,7 @@ Buka `http://127.0.0.1:9000`.
 ## 8. Struktur file
 
 ```
-ui/
+limit-monitor/
 ├── server.py     # server lokal + proxy ke API Ollama (Python stdlib, tanpa dependensi)
 ├── index.html    # seluruh tampilan: CSS dan JavaScript ditulis di dalam file ini
 └── README.md     # dokumen ini
