@@ -34,8 +34,10 @@ STATIC = {
     # Hasil build TypeScript: dibuat lokal oleh `npm run build`, tidak masuk repo.
     "/app.js": ("dist/app.js", "text/javascript; charset=utf-8"),
 }
+# Fonta self-host: hanya berkas yang benar-benar ada di folder fonts/.
+STATIC |= {f"/fonts/{f.name}": (f"fonts/{f.name}", "font/woff2") for f in (ROOT / "fonts").glob("*.woff2")}
 CSP = (
-    "default-src 'none'; style-src 'self'; script-src 'self'; "
+    "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; "
     "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
 )
 

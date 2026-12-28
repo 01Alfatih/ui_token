@@ -162,7 +162,8 @@ limit-monitor/
 ├── server.py        # server lokal + proxy ke API Ollama (Python stdlib, tanpa dependensi)
 ├── index.html       # struktur halaman
 ├── css/
-│   └── style.css    # seluruh styling
+│   └── style.css    # seluruh styling + token warna/ukuran
+├── fonts/           # fonta self-host (woff2), tanpa request ke Google
 ├── src/
 │   └── app.ts       # seluruh logika halaman (TypeScript)
 ├── dist/
@@ -170,6 +171,8 @@ limit-monitor/
 ├── tsconfig.json    # pengaturan compiler TypeScript
 ├── package.json     # perintah build (npm run build)
 ├── preview.png      # tangkapan layar untuk README
+├── docs/
+│   └── assets/      # tangkapan layar sebelum & sesudah perbaikan tampilan
 ├── README.md        # dokumen ini
 └── .gitignore       # mengecualikan node_modules/ dan dist/
 ```
@@ -245,3 +248,13 @@ npm run watch     # build otomatis setiap src/app.ts disimpan
 - Khusus **Ollama Cloud**. Penyedia lain punya endpoint kuota yang berbeda dan tidak dibaca oleh aplikasi ini.
 - Hanya menampilkan angka yang memang disediakan API; tidak menghitung atau menaksir biaya sendiri.
 - Bukan aplikasi multi-pengguna: tidak ada login dan tidak ada penyimpanan riwayat. Ini memang disengaja supaya tidak ada data key yang tersisa di komputer.
+
+---
+
+## 12. Catatan tampilan
+
+- Warna, jarak, radius, dan tipografi disimpan sebagai **token CSS** di bagian `:root` pada `css/style.css`. Mengubah satu nilai di sana mengganti seluruh halaman — tidak ada nilai warna yang ditulis ulang di tengah aturan.
+- Palet: **dark mode (OLED)** — latar slate gelap dengan aksen hijau; font **JetBrains Mono** untuk angka/kode dan **IBM Plex Sans** untuk teks.
+- Fonta **di-host sendiri** di folder `fonts/` (5 berkas `.woff2`), jadi halaman tidak memanggil Google Fonts dan tetap rapi saat offline. Ini juga sebabnya CSP memakai `font-src 'self'`.
+- Aksesibilitas: kontras teks minimal 4,5:1, fokus keyboard terlihat (`:focus-visible`), tombol/kolom input minimal 44 px, animasi dimatikan otomatis bila pengguna memilih *reduce motion*, dan hasil pengecekan diumumkan lewat `aria-live`.
+- Tampilan sebelum dan sesudah perbaikan ada di `docs/assets/tampilan-sebelum.png` dan `docs/assets/tampilan-sesudah.png`.

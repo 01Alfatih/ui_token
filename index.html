@@ -9,9 +9,11 @@
 </head>
 <body>
 <main>
-  <div class="brand"><span class="dot"></span>Limit Monitor <span class="tag">Ollama Cloud</span></div>
-  <h1>Sisa limit API key, <span>tanpa buka situs penyedia.</span></h1>
-  <p class="sub">Tempel satu atau beberapa API key — milik Anda atau teman — lalu lihat sisa kuota jendela 5 jam, kuota mingguan, dan pemakaian 7 hari terakhir.</p>
+  <header class="hero">
+    <div class="brand"><span class="dot" aria-hidden="true"></span>Limit Monitor <span class="tag">Ollama Cloud</span></div>
+    <h1>Sisa limit API key, <span>tanpa buka situs penyedia.</span></h1>
+    <p class="sub">Tempel satu atau beberapa API key — milik Anda atau teman — lalu lihat sisa kuota jendela 5 jam, kuota mingguan, dan pemakaian 7 hari terakhir.</p>
+  </header>
 
   <form class="panel" id="form">
     <label for="keys">API key (satu per baris, maksimal 10)</label>
@@ -22,7 +24,7 @@
     </div>
   </form>
 
-  <section class="grid" id="results"></section>
+  <section class="grid" id="results" aria-live="polite" aria-busy="false"></section>
 
   <footer>
     <span>Data langsung dari endpoint resmi ollama.com/api/balance &amp; /api/usage.</span>
